@@ -11,7 +11,6 @@ uses(RefreshDatabase::class);
 it('rehydrates an inventory aggregate with mixed slot contents', function () {
     DB::table('inventories')->insert([
         'id' => 'inventory-123',
-        'character_id' => 'character-123',
         'capacity' => 4,
         'version' => 3,
         'created_at' => now(),
@@ -59,7 +58,6 @@ it('rehydrates an inventory aggregate with mixed slot contents', function () {
     $inventory = (new InventoryMapper)->toDomain($record);
 
     expect($inventory->id()->value())->toBe('inventory-123')
-        ->and($inventory->characterId()->value())->toBe('character-123')
         ->and($inventory->capacity())->toBe(4)
         ->and($inventory->version())->toBe(3)
         ->and($inventory->slots())->toHaveCount(4);

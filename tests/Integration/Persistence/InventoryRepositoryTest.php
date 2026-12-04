@@ -1,6 +1,5 @@
 <?php
 
-use App\Modules\Character\Domain\ValueObjects\CharacterId;
 use App\Modules\Inventory\Application\Enums\InventoryRepositoryError;
 use App\Modules\Inventory\Domain\Aggregates\Inventory;
 use App\Modules\Inventory\Domain\ValueObjects\InventoryId;
@@ -20,7 +19,6 @@ uses(RefreshDatabase::class);
 it('persists the current inventory state and all slots', function () {
     DB::table('inventories')->insert([
         'id' => 'inventory-123',
-        'character_id' => 'character-123',
         'capacity' => 3,
         'version' => 0,
         'created_at' => now(),
@@ -98,7 +96,6 @@ it('persists the current inventory state and all slots', function () {
 it('returns a concurrency conflict without changing persisted slots', function () {
     DB::table('inventories')->insert([
         'id' => 'inventory-123',
-        'character_id' => 'character-123',
         'capacity' => 2,
         'version' => 1,
         'created_at' => now(),
@@ -128,7 +125,6 @@ it('returns a concurrency conflict without changing persisted slots', function (
 
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         2,
     );
 
@@ -163,7 +159,6 @@ it('returns a concurrency conflict without changing persisted slots', function (
 it('rolls back inventory metadata and slot changes when slot persistence fails', function () {
     DB::table('inventories')->insert([
         'id' => 'inventory-rollback',
-        'character_id' => 'character-123',
         'capacity' => 2,
         'version' => 1,
         'created_at' => now(),

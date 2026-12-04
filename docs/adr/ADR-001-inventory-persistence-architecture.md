@@ -16,7 +16,8 @@ The Inventory module will provide the first meaningful persistence use case. It 
 - Creating and storing inventory items.
 - Retrieving inventory state.
 - Moving items between inventories.
-- Enforcing inventory capacity and ownership rules.
+- Enforcing inventory capacity and storage invariants.
+- Supporting storage containers associated with different owning entities.
 - Maintaining consistency when multiple operations affect the same inventory.
 
 These operations introduce several architectural concerns:
@@ -91,6 +92,16 @@ It will not directly access Eloquent models or execute persistence queries.
 
 Each module will logically own its persistence model and associated database tables.
 
+Inventory ownership associations are maintained outside the Inventory
+module's aggregate and persistence model.
+
+The Inventory module stores inventory state, including its identity,
+capacity, version and slot contents. It does not store or enforce
+owner-specific relationships.
+
+The owning module is responsible for maintaining the association between
+its entities and their corresponding Inventory identifiers.
+
 Initially, modules will share the same PostgreSQL database.
 
 However:
@@ -102,6 +113,8 @@ However:
 
 Physical database separation is not required at this stage.
 
+Inventory identifiers may be referenced by owning modules, but the Inventory module must not maintain reverse ownership relationships.
+
 ### Transaction Boundaries
 
 Transactions will be controlled by Application-layer use cases through an explicit transaction-management contract.
@@ -110,18 +123,28 @@ Infrastructure will provide the PostgreSQL-backed implementation.
 
 Operations that modify multiple pieces of related state must execute atomically.
 
-For example, an inventory transfer must ensure that:
+For example, an inventory transfer between two storage containers must
+coordinate two independent Inventory aggregates within one transaction.
 
-1. The source inventory is validated.
-2. The item is removed from the source.
-3. The item is added to the destination.
-4. Both changes are committed together.
+The application workflow must ensure that:
 
-If any operation fails, the transaction must roll back.
+1. The source inventory is loaded and validated.
+2. The item is removed from the source inventory.
+3. The item is added to the destination inventory.
+4. Both aggregate states are persisted atomically.
 
-Concurrency control will be implemented using PostgreSQL-supported mechanisms. The initial inventory transfer implementation must protect against concurrent modifications, using row-level locking or an appropriate conditional-update strategy based on the final persistence model.
+If any operation fails, neither inventory change should be committed.
 
-The specific locking strategy will be validated when the inventory aggregate and schema are designed.
+Each inventory retains its own version and concurrency boundary.
+The application workflow is responsible for coordinating both
+aggregates and handling concurrency conflicts.
+
+Each aggregate must be persisted using its originally loaded version
+as the expected version.
+
+If either aggregate cannot be persisted, the transaction must roll back
+all changes, including any aggregate that was successfully persisted
+earlier in the transaction.
 
 ## Alternatives Considered
 
@@ -221,7 +244,7 @@ Logical module data ownership also establishes a foundation for future service e
 The following structure is proposed for the Inventory module:
 
 ```text
-Inventory/
+app/Modules/Inventory/
 ├── Domain/
 │   ├── Aggregates/
 │   ├── Entities/
@@ -230,6 +253,7 @@ Inventory/
 ├── Application/
 │   ├── Contracts/
 │   │   └── InventoryRepository.php
+│   │
 │   └── Commands/
 │       └── TransferItem/
 │           ├── TransferItemCommand.php
@@ -244,7 +268,54 @@ Inventory/
 └── Presentation/
 ```
 
-The transaction-management contract should be introduced when the first use case requires it. If multiple modules need the same abstraction, it should be placed in Shared Application contracts rather than duplicated.
+### Application Commands
+
+Application commands represent requests to perform a specific business operation.
+
+For example, `TransferItem` coordinates the transfer of an item between two independent Inventory aggregates.
+
+**TransferItemCommand.php**
+
+Represents the input required to request an inventory transfer.
+
+It should contain the identifiers and other input necessary to identify:
+
+- The source inventory.
+- The destination inventory.
+- The item being transferred.
+- The quantity being transferred, where applicable.
+
+The command is an application-layer input object. It must not contain business logic or depend on Infrastructure implementations.
+
+**TransferItemHandler.php**
+
+Coordinates the execution of the transfer use case.
+
+Its responsibilities include:
+
+1. Loading the source and destination Inventory aggregates through the Inventory repository contract.
+2. Validating that both inventories exist.
+3. Requesting the removal of the item from the source aggregate.
+4. Requesting the addition of the item to the destination aggregate.
+5. Persisting both aggregate changes within a single transaction.
+6. Handling expected domain failures and persistence concurrency conflicts.
+7. Ensuring that a failed transfer does not result in item loss or duplication.
+
+The handler coordinates the operation but does not implement inventory business rules. Capacity validation, stacking, item placement and other inventory invariants remain the responsibility of the Inventory aggregate.
+
+Transfer workflows coordinate multiple Inventory aggregates through Application-layer repository and transaction contracts. They must not introduce cross-aggregate dependencies into the Inventory domain.
+
+### Repository and Transaction Contracts
+
+The `InventoryRepository` contract belongs in:
+
+`app/Modules/Inventory/Application/Contracts/InventoryRepository.php`
+
+The Infrastructure layer provides its implementation using Eloquent and the database schema.
+
+The transaction-management contract should be introduced when the first use case requires transactional coordination. If multiple modules require the same capability, the contract should be placed in `app/Shared/Application/Contracts` rather than duplicated.
+
+### Implementation Guidance
 
 Implementation should proceed incrementally:
 
@@ -261,6 +332,10 @@ Implementation should proceed incrementally:
 The existing Laravel framework migrations should not be treated as the final schema for the Inventory module.
 
 No inventory-specific schema or aggregate structure is mandated by this ADR.
+
+Transaction management must use the shared Application-layer contract
+when multiple modules require the same capability. Infrastructure will
+provide the PostgreSQL-backed implementation.
 
 ## Validation
 

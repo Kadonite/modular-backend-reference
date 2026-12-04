@@ -19,7 +19,6 @@ final class InventoryRecord extends Model
 
     protected $fillable = [
         'id',
-        'character_id',
         'capacity',
         'version',
     ];
