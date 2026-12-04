@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Modules\Character\Domain\ValueObjects\CharacterId;
 use App\Modules\Inventory\Domain\Aggregates\Inventory;
 use App\Modules\Inventory\Domain\ValueObjects\InventoryId;
 use App\Modules\Inventory\Domain\ValueObjects\ItemQuantity;
@@ -15,7 +14,6 @@ use App\Modules\Item\Domain\ValueObjects\StackCompatibilityKey;
 it('maps inventory metadata to persistence attributes', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         5,
     );
 
@@ -25,7 +23,6 @@ it('maps inventory metadata to persistence attributes', function (): void {
 
     expect($mapper->toRecordAttributes($inventory))->toBe([
         'id' => 'inventory-123',
-        'character_id' => 'character-123',
         'capacity' => 5,
         'version' => 1,
     ]);
@@ -34,7 +31,6 @@ it('maps inventory metadata to persistence attributes', function (): void {
 it('maps empty inventory slots to persistence attributes', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         2,
     );
 
@@ -63,7 +59,6 @@ it('maps empty inventory slots to persistence attributes', function (): void {
 it('maps item stacks to persistence attributes', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         2,
     );
 
@@ -92,7 +87,6 @@ it('maps item stacks to persistence attributes', function (): void {
 it('maps unique item instances to persistence attributes', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         2,
     );
 
@@ -115,7 +109,6 @@ it('maps unique item instances to persistence attributes', function (): void {
 it('preserves slot indexes and content when mapping mixed inventory contents', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         3,
     );
 

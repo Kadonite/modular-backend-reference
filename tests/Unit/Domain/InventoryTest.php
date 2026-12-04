@@ -1,6 +1,5 @@
 <?php
 
-use App\Modules\Character\Domain\ValueObjects\CharacterId;
 use App\Modules\Inventory\Domain\Aggregates\Inventory;
 use App\Modules\Inventory\Domain\Enums\InventoryError;
 use App\Modules\Inventory\Domain\Events\InventoryCapacityIncreased;
@@ -20,35 +19,30 @@ use App\Modules\Item\Domain\ValueObjects\ItemStackingProfile;
 use App\Modules\Item\Domain\ValueObjects\StackCompatibilityKey;
 use InvalidArgumentException;
 
-it('creates an inventory with the supplied identity and owner', function (): void {
+it('creates an inventory with the supplied identity', function (): void {
     $inventoryId = new InventoryId('inventory-123');
-    $characterId = new CharacterId('character-123');
 
     $inventory = new Inventory(
         $inventoryId,
-        $characterId,
         10
     );
 
-    expect($inventory->id())->toBe($inventoryId)
-        ->and($inventory->characterId())->toBe($characterId);
+    expect($inventory->id())->toBe($inventoryId);
 });
 
 it('creates the requested number of slots', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
-        10
+        5
     );
 
-    expect($inventory->capacity())->toBe(10)
-        ->and($inventory->slots())->toHaveCount(10);
+    expect($inventory->capacity())->toBe(5)
+        ->and($inventory->slots())->toHaveCount(5);
 });
 
 it('initialises all slots as empty with contiguous indexes', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         5
     );
 
@@ -65,7 +59,6 @@ it('initialises all slots as empty with contiguous indexes', function (): void {
 it('returns a slot by its index', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         5
     );
 
@@ -75,7 +68,6 @@ it('returns a slot by its index', function (): void {
 it('returns null for an index outside its capacity', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         5
     );
 
@@ -86,7 +78,6 @@ it('returns null for an index outside its capacity', function (): void {
 it('starts with version zero', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         5
     );
 
@@ -96,7 +87,6 @@ it('starts with version zero', function (): void {
 it('rejects zero capacity', function (): void {
     new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         0
     );
 })->throws(InvalidArgumentException::class);
@@ -104,7 +94,6 @@ it('rejects zero capacity', function (): void {
 it('rejects negative capacity', function (): void {
     new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         -1
     );
 })->throws(InvalidArgumentException::class);
@@ -112,7 +101,6 @@ it('rejects negative capacity', function (): void {
 it('increases inventory capacity by appending empty slots', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         5
     );
 
@@ -132,7 +120,6 @@ it('increases inventory capacity by appending empty slots', function (): void {
 it('preserves existing slot objects when increasing capacity', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         5
     );
 
@@ -148,7 +135,6 @@ it('preserves existing slot objects when increasing capacity', function (): void
 it('increments the inventory version once per successful capacity increase', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         5
     );
 
@@ -160,7 +146,6 @@ it('increments the inventory version once per successful capacity increase', fun
 it('rejects zero capacity increases without changing inventory state', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         5
     );
 
@@ -180,7 +165,6 @@ it('rejects zero capacity increases without changing inventory state', function 
 it('rejects negative capacity increases without changing inventory state', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         5
     );
 
@@ -194,7 +178,6 @@ it('rejects negative capacity increases without changing inventory state', funct
 it('adds an item instance to the first available slot', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         5
     );
 
@@ -212,7 +195,6 @@ it('adds an item instance to the first available slot', function (): void {
 it('adds successive item instances to successive empty slots', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         5
     );
 
@@ -232,7 +214,6 @@ it('adds successive item instances to successive empty slots', function (): void
 it('rejects an item instance already present in the inventory', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         5
     );
 
@@ -256,7 +237,6 @@ it('rejects an item instance already present in the inventory', function (): voi
 it('rejects adding an item instance when inventory is full', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         1
     );
 
@@ -281,7 +261,6 @@ it('rejects adding an item instance when inventory is full', function (): void {
 it('adds a stack to the first available slot', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         5
     );
 
@@ -302,10 +281,8 @@ it('adds a stack to the first available slot', function (): void {
 it('distributes quantities across empty slots respecting maximum stack size', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         3
     );
-
     $profile = new ItemStackingProfile(
         new ItemDefinitionId('iron-ore'),
         100,
@@ -325,10 +302,8 @@ it('distributes quantities across empty slots respecting maximum stack size', fu
 it('fills compatible partial stacks before using empty slots', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         3
     );
-
     $profile = new ItemStackingProfile(
         new ItemDefinitionId('iron-ore'),
         100,
@@ -350,10 +325,8 @@ it('fills compatible partial stacks before using empty slots', function (): void
 it('does not merge stacks with different compatibility keys', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         3
     );
-
     $standard = new ItemStackingProfile(
         new ItemDefinitionId('iron-ore'),
         100,
@@ -379,10 +352,8 @@ it('does not merge stacks with different compatibility keys', function (): void 
 it('does not merge stacks with different item definitions', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         3
     );
-
     $ironOre = new ItemStackingProfile(
         new ItemDefinitionId('iron-ore'),
         100,
@@ -408,7 +379,6 @@ it('does not merge stacks with different item definitions', function (): void {
 it('rejects additions that exceed available capacity without changing inventory state', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         1
     );
 
@@ -435,7 +405,6 @@ it('rejects additions that exceed available capacity without changing inventory 
 it('rejects adding non-stackable items through the stack operation', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         5
     );
 
@@ -456,10 +425,8 @@ it('rejects adding non-stackable items through the stack operation', function ()
 it('removes a quantity from an existing stack', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         3
     );
-
     $profile = new ItemStackingProfile(
         new ItemDefinitionId('iron-ore'),
         100,
@@ -483,7 +450,6 @@ it('removes a quantity from an existing stack', function (): void {
 it('empties a slot when its entire stack is removed', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         2
     );
 
@@ -511,10 +477,8 @@ it('empties a slot when its entire stack is removed', function (): void {
 it('removes matching quantities across multiple stacks in slot order', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         3
     );
-
     $profile = new ItemStackingProfile(
         new ItemDefinitionId('iron-ore'),
         50,
@@ -540,10 +504,8 @@ it('removes matching quantities across multiple stacks in slot order', function 
 it('does not remove stacks with a different compatibility key', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         3
     );
-
     $profile = new ItemStackingProfile(
         new ItemDefinitionId('iron-ore'),
         100,
@@ -567,10 +529,8 @@ it('does not remove stacks with a different compatibility key', function (): voi
 it('rejects insufficient removal quantity without changing inventory state', function (): void {
     $inventory = new Inventory(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         3
     );
-
     $profile = new ItemStackingProfile(
         new ItemDefinitionId('iron-ore'),
         100,
@@ -599,8 +559,7 @@ it('rejects insufficient removal quantity without changing inventory state', fun
 
 it('removes an item instance from its inventory slot', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         3,
     );
 
@@ -618,8 +577,7 @@ it('removes an item instance from its inventory slot', function (): void {
 
 it('removes the correct item instance when multiple instances exist', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         3,
     );
 
@@ -640,8 +598,7 @@ it('removes the correct item instance when multiple instances exist', function (
 
 it('returns an error when the item instance does not exist', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         3,
     );
 
@@ -656,8 +613,7 @@ it('returns an error when the item instance does not exist', function (): void {
 
 it('does not modify inventory state when an item instance is not found', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -679,8 +635,7 @@ it('does not modify inventory state when an item instance is not found', functio
 
 it('does not remove a different item instance', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -698,8 +653,7 @@ it('does not remove a different item instance', function (): void {
 
 it('returns zero occupied slots for an empty inventory', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         5,
     );
 
@@ -708,8 +662,7 @@ it('returns zero occupied slots for an empty inventory', function (): void {
 
 it('returns the number of occupied slots', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         5,
     );
 
@@ -721,8 +674,7 @@ it('returns the number of occupied slots', function (): void {
 
 it('returns the number of available slots', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         5,
     );
 
@@ -734,8 +686,7 @@ it('returns the number of available slots', function (): void {
 
 it('returns zero available slots when inventory is full', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -747,8 +698,7 @@ it('returns zero available slots when inventory is full', function (): void {
 
 it('identifies an empty inventory', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         5,
     );
 
@@ -757,8 +707,7 @@ it('identifies an empty inventory', function (): void {
 
 it('identifies a non-empty inventory', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         5,
     );
 
@@ -769,8 +718,7 @@ it('identifies a non-empty inventory', function (): void {
 
 it('does not change the inventory version when querying its state', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         5,
     );
 
@@ -787,8 +735,7 @@ it('does not change the inventory version when querying its state', function ():
 
 it('moves an item instance into an empty slot', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         3,
     );
 
@@ -811,8 +758,7 @@ it('moves an item instance into an empty slot', function (): void {
 
 it('moves an item stack into an empty slot', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         3,
     );
 
@@ -838,8 +784,7 @@ it('moves an item stack into an empty slot', function (): void {
 
 it('rejects moving from an empty slot', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         3,
     );
 
@@ -852,8 +797,7 @@ it('rejects moving from an empty slot', function (): void {
 
 it('rejects moving to an occupied slot', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         3,
     );
 
@@ -869,8 +813,7 @@ it('rejects moving to an occupied slot', function (): void {
 
 it('rejects moving an item to the same slot', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         3,
     );
 
@@ -885,8 +828,7 @@ it('rejects moving an item to the same slot', function (): void {
 
 it('rejects invalid slot indexes when moving items', function (int $sourceIndex, int $destinationIndex): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         3,
     );
 
@@ -904,8 +846,7 @@ it('rejects invalid slot indexes when moving items', function (int $sourceIndex,
 
 it('does not change inventory state when a move fails', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         3,
     );
 
@@ -923,8 +864,7 @@ it('does not change inventory state when a move fails', function (): void {
 
 it('swaps a stack with a unique item instance', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         3,
     );
 
@@ -950,8 +890,7 @@ it('swaps a stack with a unique item instance', function (): void {
 
 it('swaps two unique item instances', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -971,8 +910,7 @@ it('swaps two unique item instances', function (): void {
 
 it('swaps two item stacks', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1003,8 +941,7 @@ it('swaps two item stacks', function (): void {
 
 it('moves an occupied first slot into an empty second slot when swapping', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1021,8 +958,7 @@ it('moves an occupied first slot into an empty second slot when swapping', funct
 
 it('moves an occupied second slot into an empty first slot when swapping', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1042,8 +978,7 @@ it('moves an occupied second slot into an empty first slot when swapping', funct
 
 it('rejects swapping two empty slots', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1056,8 +991,7 @@ it('rejects swapping two empty slots', function (): void {
 
 it('rejects swapping a slot with itself', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1072,8 +1006,7 @@ it('rejects swapping a slot with itself', function (): void {
 
 it('rejects invalid slot indexes when swapping slots', function (int $firstIndex, int $secondIndex): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         3,
     );
 
@@ -1091,8 +1024,7 @@ it('rejects invalid slot indexes when swapping slots', function (int $firstIndex
 
 it('does not change inventory state when swapping fails', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         3,
     );
 
@@ -1110,8 +1042,7 @@ it('does not change inventory state when swapping fails', function (): void {
 
 it('merges two compatible stacks completely', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1144,8 +1075,7 @@ it('merges two compatible stacks completely', function (): void {
 
 it('partially merges stacks and leaves overflow in the source', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1178,8 +1108,7 @@ it('partially merges stacks and leaves overflow in the source', function (): voi
 
 it('rejects merging stacks with different compatibility keys', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1217,8 +1146,7 @@ it('rejects merging stacks with different compatibility keys', function (): void
 
 it('rejects merging when the destination stack is full', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1244,8 +1172,7 @@ it('rejects merging when the destination stack is full', function (): void {
 
 it('rejects merging when the source slot is empty', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1271,8 +1198,7 @@ it('rejects merging when the source slot is empty', function (): void {
 
 it('rejects merging into an empty destination slot', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1298,8 +1224,7 @@ it('rejects merging into an empty destination slot', function (): void {
 
 it('rejects merging stacks with different item definitions', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1331,8 +1256,7 @@ it('rejects merging stacks with different item definitions', function (): void {
 
 it('rejects merging when the stacking profile does not match the stacks', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1362,8 +1286,7 @@ it('rejects merging when the stacking profile does not match the stacks', functi
 
 it('rejects invalid slot indexes when merging stacks', function (int $sourceIndex, int $destinationIndex): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1398,8 +1321,7 @@ it('rejects invalid slot indexes when merging stacks', function (int $sourceInde
 
 it('splits a stack into an empty destination slot', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1429,8 +1351,7 @@ it('splits a stack into an empty destination slot', function (): void {
 
 it('preserves item definition and compatibility when splitting', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1459,8 +1380,7 @@ it('preserves item definition and compatibility when splitting', function (): vo
 
 it('preserves total quantity when splitting a stack', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1484,8 +1404,7 @@ it('preserves total quantity when splitting a stack', function (): void {
 
 it('rejects splitting when the destination slot is occupied', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1512,8 +1431,7 @@ it('rejects splitting when the destination slot is occupied', function (): void 
 
 it('rejects splitting when the source slot is empty', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1530,8 +1448,7 @@ it('rejects splitting when the source slot is empty', function (): void {
 
 it('rejects splitting when the source slot contains a unique item instance', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1554,8 +1471,7 @@ it('rejects splitting when the source slot contains a unique item instance', fun
 
 it('rejects splitting the entire source stack', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1585,8 +1501,7 @@ it('rejects splitting the entire source stack', function (): void {
 
 it('rejects splitting more than the source stack quantity', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1616,8 +1531,7 @@ it('rejects splitting more than the source stack quantity', function (): void {
 
 it('rejects splitting into the same slot', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1634,8 +1548,7 @@ it('rejects splitting into the same slot', function (): void {
 
 it('rejects invalid source and destination indexes when splitting', function (int $sourceIndex, int $destinationIndex) {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         2,
     );
 
@@ -1661,8 +1574,7 @@ it('rejects invalid source and destination indexes when splitting', function (in
 
 it('records an event when inventory capacity increases', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         10,
     );
 
@@ -1677,8 +1589,7 @@ it('records an event when inventory capacity increases', function (): void {
 
 it('does not record an event when capacity increase fails', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         10,
     );
 
@@ -1690,8 +1601,7 @@ it('does not record an event when capacity increase fails', function (): void {
 
 it('clears recorded events when they are pulled', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         10,
     );
 
@@ -1706,8 +1616,7 @@ it('clears recorded events when they are pulled', function (): void {
 
 it('records an event when an item instance is added', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         3,
     );
 
@@ -1725,8 +1634,7 @@ it('records an event when an item instance is added', function (): void {
 
 it('does not record an event when adding a duplicate item instance', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         3,
     );
 
@@ -1742,8 +1650,7 @@ it('does not record an event when adding a duplicate item instance', function ()
 
 it('does not record an event when adding an item instance to a full inventory', function (): void {
     $inventory = new Inventory(
-        new InventoryId('inventory-1'),
-        new CharacterId('character-1'),
+        new InventoryId('inventory-123'),
         1,
     );
 
@@ -1760,7 +1667,6 @@ it('does not record an event when adding an item instance to a full inventory', 
 it('records an event when an item instance is removed', function (): void {
     $inventory = new Inventory(
         id: new InventoryId('inventory-123'),
-        characterId: new CharacterId('character-123'),
         capacity: 5,
     );
 
@@ -1788,7 +1694,6 @@ it('records an event when an item instance is removed', function (): void {
 it('does not record an event when an item instance cannot be removed', function (): void {
     $inventory = new Inventory(
         id: new InventoryId('inventory-123'),
-        characterId: new CharacterId('character-123'),
         capacity: 5,
     );
 
@@ -1805,7 +1710,6 @@ it('does not record an event when an item instance cannot be removed', function 
 it('records an event when items are added to the inventory', function (): void {
     $inventory = new Inventory(
         id: new InventoryId('inventory-123'),
-        characterId: new CharacterId('character-123'),
         capacity: 3,
     );
 
@@ -1842,7 +1746,6 @@ it('records an event when items are added to the inventory', function (): void {
 it('does not record an event when adding items exceeds inventory capacity', function (): void {
     $inventory = new Inventory(
         id: new InventoryId('inventory-123'),
-        characterId: new CharacterId('character-123'),
         capacity: 1,
     );
 
@@ -1867,7 +1770,6 @@ it('does not record an event when adding items exceeds inventory capacity', func
 it('records an event when items are removed from the inventory', function (): void {
     $inventory = new Inventory(
         id: new InventoryId('inventory-123'),
-        characterId: new CharacterId('character-123'),
         capacity: 3,
     );
 
@@ -1912,7 +1814,6 @@ it('records an event when items are removed from the inventory', function (): vo
 it('does not record an event when removing more items than the inventory contains', function (): void {
     $inventory = new Inventory(
         id: new InventoryId('inventory-123'),
-        characterId: new CharacterId('character-123'),
         capacity: 3,
     );
 
@@ -1948,7 +1849,6 @@ it('does not record an event when removing more items than the inventory contain
 it('records an event when an item is moved within the inventory', function (): void {
     $inventory = new Inventory(
         id: new InventoryId('inventory-123'),
-        characterId: new CharacterId('character-123'),
         capacity: 3,
     );
 
@@ -1976,7 +1876,6 @@ it('records an event when an item is moved within the inventory', function (): v
 it('does not record an event when moving an item fails', function (): void {
     $inventory = new Inventory(
         id: new InventoryId('inventory-123'),
-        characterId: new CharacterId('character-123'),
         capacity: 3,
     );
 
@@ -1991,7 +1890,6 @@ it('does not record an event when moving an item fails', function (): void {
 it('records an event when inventory slots are swapped', function (): void {
     $inventory = new Inventory(
         id: new InventoryId('inventory-123'),
-        characterId: new CharacterId('character-123'),
         capacity: 3,
     );
 
@@ -2022,7 +1920,6 @@ it('records an event when inventory slots are swapped', function (): void {
 it('records an event when an occupied slot is swapped with an empty slot', function (): void {
     $inventory = new Inventory(
         id: new InventoryId('inventory-123'),
-        characterId: new CharacterId('character-123'),
         capacity: 3,
     );
 
@@ -2050,7 +1947,6 @@ it('records an event when an occupied slot is swapped with an empty slot', funct
 it('does not record an event when swapping inventory slots fails', function (): void {
     $inventory = new Inventory(
         id: new InventoryId('inventory-123'),
-        characterId: new CharacterId('character-123'),
         capacity: 3,
     );
 
@@ -2065,7 +1961,6 @@ it('does not record an event when swapping inventory slots fails', function (): 
 it('merges the source stack into the destination stack', function (): void {
     $inventory = new Inventory(
         id: new InventoryId('inventory-123'),
-        characterId: new CharacterId('character-123'),
         capacity: 2,
     );
 
@@ -2091,7 +1986,6 @@ it('merges the source stack into the destination stack', function (): void {
 it('partially merges a source stack when the destination has limited capacity', function (): void {
     $inventory = new Inventory(
         id: new InventoryId('inventory-123'),
-        characterId: new CharacterId('character-123'),
         capacity: 3,
     );
 
@@ -2123,7 +2017,6 @@ it('partially merges a source stack when the destination has limited capacity', 
 it('records an event when stacks are merged', function (): void {
     $inventory = new Inventory(
         id: new InventoryId('inventory-123'),
-        characterId: new CharacterId('character-123'),
         capacity: 2,
     );
 
@@ -2158,7 +2051,6 @@ it('records an event when stacks are merged', function (): void {
 it('records only the quantity actually merged in a partial merge event', function (): void {
     $inventory = new Inventory(
         id: new InventoryId('inventory-123'),
-        characterId: new CharacterId('character-123'),
         capacity: 3,
     );
 
@@ -2186,7 +2078,6 @@ it('records only the quantity actually merged in a partial merge event', functio
 it('does not record an event when the destination stack is full', function (): void {
     $inventory = new Inventory(
         id: new InventoryId('inventory-123'),
-        characterId: new CharacterId('character-123'),
         capacity: 2,
     );
 
@@ -2223,7 +2114,6 @@ it('does not record an event when the destination stack is full', function (): v
 it('records an event when a stack is split', function (): void {
     $inventory = new Inventory(
         id: new InventoryId('inventory-123'),
-        characterId: new CharacterId('character-123'),
         capacity: 2,
     );
 
@@ -2256,7 +2146,6 @@ it('records an event when a stack is split', function (): void {
 it('does not record an event when splitting a stack fails', function (): void {
     $inventory = new Inventory(
         id: new InventoryId('inventory-123'),
-        characterId: new CharacterId('character-123'),
         capacity: 2,
     );
 

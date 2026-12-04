@@ -1,7 +1,6 @@
 
 <?php
 
-use App\Modules\Character\Domain\ValueObjects\CharacterId;
 use App\Modules\Inventory\Domain\Aggregates\Inventory;
 use App\Modules\Inventory\Domain\Entities\InventorySlot;
 use App\Modules\Inventory\Domain\ValueObjects\InventoryId;
@@ -12,9 +11,8 @@ use App\Modules\Item\Domain\ValueObjects\ItemInstanceId;
 use App\Modules\Item\Domain\ValueObjects\StackCompatibilityKey;
 use InvalidArgumentException;
 
-it('reconstitutes an inventory with its persisted identity, owner, capacity and version', function (): void {
+it('reconstitutes an inventory with its persisted identity, capacity and version', function (): void {
     $inventoryId = new InventoryId('inventory-123');
-    $characterId = new CharacterId('character-123');
 
     $slots = [
         new InventorySlot(0, null),
@@ -24,13 +22,11 @@ it('reconstitutes an inventory with its persisted identity, owner, capacity and 
 
     $inventory = Inventory::reconstitute(
         $inventoryId,
-        $characterId,
         7,
         $slots,
     );
 
     expect($inventory->id())->toBe($inventoryId)
-        ->and($inventory->characterId())->toBe($characterId)
         ->and($inventory->capacity())->toBe(3)
         ->and($inventory->version())->toBe(7)
         ->and($inventory->slots())->toHaveCount(3);
@@ -53,7 +49,6 @@ it('restores empty slots, item stacks and unique item instances', function (): v
 
     $inventory = Inventory::reconstitute(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         12,
         $slots,
     );
@@ -66,7 +61,6 @@ it('restores empty slots, item stacks and unique item instances', function (): v
 it('does not record domain events when reconstituting an inventory', function (): void {
     $inventory = Inventory::reconstitute(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         5,
         [
             new InventorySlot(0, null),
@@ -81,7 +75,6 @@ it('does not record domain events when reconstituting an inventory', function ()
 it('rejects a negative persisted version', function (): void {
     Inventory::reconstitute(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         -1,
         [new InventorySlot(0, null)],
     );
@@ -90,7 +83,6 @@ it('rejects a negative persisted version', function (): void {
 it('rejects an inventory with no persisted slots', function (): void {
     Inventory::reconstitute(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         0,
         [],
     );
@@ -99,7 +91,6 @@ it('rejects an inventory with no persisted slots', function (): void {
 it('rejects persisted slots with non-contiguous indexes', function (): void {
     Inventory::reconstitute(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         0,
         [
             new InventorySlot(0, null),
@@ -111,7 +102,6 @@ it('rejects persisted slots with non-contiguous indexes', function (): void {
 it('rejects a non-list array of persisted slots', function (): void {
     Inventory::reconstitute(
         new InventoryId('inventory-123'),
-        new CharacterId('character-123'),
         0,
         [
             1 => new InventorySlot(1, null),

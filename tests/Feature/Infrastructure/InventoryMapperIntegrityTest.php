@@ -13,7 +13,6 @@ uses(RefreshDatabase::class);
 beforeEach(function (): void {
     DB::table('inventories')->insert([
         'id' => 'inventory-corrupt',
-        'character_id' => 'character-1',
         'capacity' => 1,
         'version' => 0,
     ]);

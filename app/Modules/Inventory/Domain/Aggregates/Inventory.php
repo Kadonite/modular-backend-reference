@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Domain\Aggregates;
 
-use App\Modules\Character\Domain\ValueObjects\CharacterId;
 use App\Modules\Inventory\Domain\Entities\InventorySlot;
 use App\Modules\Inventory\Domain\Enums\InventoryError;
 use App\Modules\Inventory\Domain\Events\InventoryCapacityIncreased;
@@ -41,7 +40,6 @@ final class Inventory
 
     public function __construct(
         private readonly InventoryId $id,
-        private readonly CharacterId $characterId,
         int $capacity
     ) {
         if ($capacity < 1) {
@@ -58,11 +56,6 @@ final class Inventory
     public function id(): InventoryId
     {
         return $this->id;
-    }
-
-    public function characterId(): CharacterId
-    {
-        return $this->characterId;
     }
 
     public function capacity(): int
@@ -736,7 +729,6 @@ final class Inventory
      */
     public static function reconstitute(
         InventoryId $id,
-        CharacterId $characterId,
         int $version,
         array $slots,
     ): self {
@@ -768,7 +760,6 @@ final class Inventory
 
         $inventory = new self(
             $id,
-            $characterId,
             count($slots),
         );
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Infrastructure\Persistence\Mappers;
 
-use App\Modules\Character\Domain\ValueObjects\CharacterId;
 use App\Modules\Inventory\Domain\Aggregates\Inventory;
 use App\Modules\Inventory\Domain\Entities\InventorySlot;
 use App\Modules\Inventory\Domain\ValueObjects\InventoryId;
@@ -33,7 +32,6 @@ final class InventoryMapper
 
         return Inventory::reconstitute(
             id: new InventoryId($record->getKey()),
-            characterId: new CharacterId($record->character_id),
             version: $record->version,
             slots: $slots,
         );
@@ -99,7 +97,6 @@ final class InventoryMapper
     /**
      * @return array{
      *     id: string,
-     *     character_id: string,
      *     capacity: int,
      *     version: int
      * }
@@ -108,7 +105,6 @@ final class InventoryMapper
     {
         return [
             'id' => $inventory->id()->value(),
-            'character_id' => $inventory->characterId()->value(),
             'capacity' => $inventory->capacity(),
             'version' => $inventory->version(),
         ];

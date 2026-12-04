@@ -10,7 +10,6 @@ uses(RefreshDatabase::class);
 beforeEach(function (): void {
     DB::table('inventories')->insert([
         'id' => 'inventory-constraints',
-        'character_id' => 'character-123',
         'capacity' => 5,
         'version' => 0,
         'created_at' => now(),
@@ -21,7 +20,6 @@ beforeEach(function (): void {
 it('rejects an inventory with zero capacity', function (): void {
     expect(fn () => DB::table('inventories')->insert([
         'id' => 'inventory-zero-capacity',
-        'character_id' => 'character-123',
         'capacity' => 0,
         'version' => 0,
         'created_at' => now(),
@@ -32,7 +30,6 @@ it('rejects an inventory with zero capacity', function (): void {
 it('rejects an inventory with negative capacity', function (): void {
     expect(fn () => DB::table('inventories')->insert([
         'id' => 'inventory-negative-capacity',
-        'character_id' => 'character-123',
         'capacity' => -1,
         'version' => 0,
         'created_at' => now(),
@@ -43,7 +40,6 @@ it('rejects an inventory with negative capacity', function (): void {
 it('rejects an inventory with a negative version', function (): void {
     expect(fn () => DB::table('inventories')->insert([
         'id' => 'inventory-negative-version',
-        'character_id' => 'character-123',
         'capacity' => 5,
         'version' => -1,
         'created_at' => now(),
