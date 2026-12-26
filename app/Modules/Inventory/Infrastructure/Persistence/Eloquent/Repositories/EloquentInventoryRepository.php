@@ -19,6 +19,39 @@ final readonly class EloquentInventoryRepository implements InventoryRepository
         private InventoryMapper $mapper,
     ) {}
 
+    /**
+     * @return Result<null, InventoryRepositoryError>
+     */
+    public function create(Inventory $inventory): Result
+    {
+        $created = DB::transaction(function () use ($inventory): bool {
+            $attributes = $this->mapper->toRecordAttributes($inventory);
+
+            $inserted = DB::table('inventories')->insertOrIgnore($attributes);
+
+            if ($inserted !== 1) {
+                return false;
+            }
+
+            $slotAttributes = $this->mapper
+                ->toSlotRecordAttributes($inventory);
+
+            if ($slotAttributes !== []) {
+                DB::table('inventory_slots')->insert($slotAttributes);
+            }
+
+            return true;
+        });
+
+        if (! $created) {
+            return Result::failure(
+                InventoryRepositoryError::AlreadyExists,
+            );
+        }
+
+        return Result::success(null);
+    }
+
     public function findById(InventoryId $inventoryId): ?Inventory
     {
         $record = InventoryRecord::query()
@@ -38,10 +71,7 @@ final readonly class EloquentInventoryRepository implements InventoryRepository
         Inventory $inventory,
         int $expectedVersion,
     ): Result {
-        $saved = DB::transaction(function () use (
-            $inventory,
-            $expectedVersion,
-        ): bool {
+        $saved = DB::transaction(function () use ($inventory, $expectedVersion): bool {
             $attributes = $this->mapper->toRecordAttributes($inventory);
 
             unset($attributes['id']);

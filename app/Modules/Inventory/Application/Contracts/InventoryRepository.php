@@ -16,6 +16,20 @@ interface InventoryRepository
     ): ?Inventory;
 
     /**
+     * Persists a newly created inventory aggregate.
+     *
+     * The inventory must not already exist.
+     *
+     * Persistence must be atomic. If creation fails, no partial
+     * inventory state or slots may be persisted.
+     *
+     * @return Result<null, InventoryRepositoryError>
+     */
+    public function create(
+        Inventory $inventory
+    ): Result;
+
+    /**
      * Persists the current state of an existing inventory aggregate.
      *
      * The expected version represents the version originally loaded
